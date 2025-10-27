@@ -3,6 +3,7 @@ import React, { useState, useEffect } from 'react';
 import { Menu, X, ArrowRight, Github, Linkedin, Mail, ExternalLink } from 'lucide-react';
 import { motion } from 'framer-motion';
 
+
 export default function Portfolio() {
   const [menuOpen, setMenuOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
@@ -82,6 +83,7 @@ export default function Portfolio() {
   };
 
   return (
+    
     <div className="bg-black text-white min-h-screen">
       {/* Navigation */}
       <nav className={`fixed top-0 left-0 right-0 z-50 transition-all duration-300 ${scrolled ? 'bg-black/80 backdrop-blur-xl border-b border-white/10' : 'bg-transparent'}`}>
@@ -148,8 +150,8 @@ export default function Portfolio() {
 
         <div className="relative z-10 text-center px-6 max-w-5xl mx-auto">
           <div className="mb-6 inline-block">
-            <div className="px-4 py-2 bg-gradient-to-r from-blue-300/10 to-blue-100/10 border border-blue-300/20 rounded-full text-sm text-blue-400">
-              Available for freelance work
+            <div className="px-4 py-2 bg-gradient-to-r from-blue-300/10 to-blue-100/10 border border-blue-300/20 rounded-full text-sm text-green-400">
+              <span className="text-green animate-pulse">● &nbsp;</span> Available for freelance work
             </div>
           </div>
           
