@@ -1,449 +1,698 @@
-'use client';
-import React, { useState, useEffect } from 'react';
-import { Menu, X, ArrowRight, Github, Linkedin, Mail, ExternalLink } from 'lucide-react';
-import { motion } from 'framer-motion';
+"use client";
+import React, { useState, useEffect, useRef } from 'react';
+import { ExternalLink, Mail, ArrowRight, Menu, X, Linkedin, Instagram, Facebook, Github } from 'lucide-react';
+import { motion, useInView } from 'framer-motion';
 
+// Blur Text Component
+interface BlurTextProps {
+  text: string;
+  delay?: number;
+  animateBy?: 'words' | 'characters';
+  direction?: 'top' | 'bottom';
+  className?: string;
+}
+
+const BlurText = ({ text, delay = 150, animateBy = 'words', direction = 'bottom', className = '' }: BlurTextProps) => {
+  const ref = useRef(null);
+  const isInView = useInView(ref, { once: true, amount: 0.3 });
+  
+  const segments = animateBy === 'words' ? text.split(' ') : text.split('');
+  
+  const variants = {
+    hidden: { 
+      opacity: 0, 
+      filter: 'blur(20px)',
+      y: direction === 'top' ? -20 : 20
+    },
+    visible: { 
+      opacity: 1, 
+      filter: 'blur(0px)',
+      y: 0
+    }
+  };
+
+  return (
+    <span ref={ref} className={className}>
+      {segments.map((segment, i) => (
+        <motion.span
+          key={i}
+          initial="hidden"
+          animate={isInView ? "visible" : "hidden"}
+          transition={{
+            duration: 0.4,
+            delay: i * (delay / 1000),
+            ease: [0.25, 0.4, 0.25, 1]
+          }}
+          variants={variants}
+          style={{ display: 'inline-block', marginRight: animateBy === 'words' ? '0.3em' : '0' }}
+        >
+          {segment}
+        </motion.span>
+      ))}
+    </span>
+  );
+};
 
 export default function Portfolio() {
-  const [menuOpen, setMenuOpen] = useState(false);
-  const [scrolled, setScrolled] = useState(false);
-  const [activeSection, setActiveSection] = useState('home');
+  const [scrollY, setScrollY] = useState(0);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   useEffect(() => {
-    const handleScroll = () => {
-      setScrolled(window.scrollY > 50);
-      
-      const sections = ['home', 'work', 'about', 'contact'];
-      const current = sections.find(section => {
-        const element = document.getElementById(section);
-        if (element) {
-          const rect = element.getBoundingClientRect();
-          return rect.top <= 100 && rect.bottom >= 100;
-        }
-        return false;
-      });
-      if (current) setActiveSection(current);
-    };
-
+    const handleScroll = () => setScrollY(window.scrollY);
     window.addEventListener('scroll', handleScroll);
     return () => window.removeEventListener('scroll', handleScroll);
   }, []);
 
-  const projects = [
-    {
-      title: "ESPRESSO ROAST",
-      category: "Product Rendering",
-      image: "https://www.adobe.com/products/substance3d/discover/media_15270bfd7327e2d6627f6225a8943980405f6be00.png?width=1200&format=pjpg&optimize=medium",
-      tags: ["Blender"]
-    },
-    {
-      title: "Character Studies",
-      category: "Character Art",
-      image: "https://images.unsplash.com/photo-1614732414444-096e5f1122d5?w=800&q=80",
-      tags: ["ZBrush", "Maya", "Marvelous Designer"]
-    },
-    {
-      title: "Product Visualization",
-      category: "Product Design",
-      image: "https://images.unsplash.com/photo-1593642532842-98d0fd5ebc1a?w=800&q=80",
-      tags: ["Cinema 4D", "Octane", "After Effects"]
-    },
-    {
-      title: "Abstract Geometrics",
-      category: "Motion Graphics",
-      image: "https://images.unsplash.com/photo-1617791160505-6f00504e3519?w=800&q=80",
-      tags: ["Houdini", "Redshift", "Compositing"]
-    },
-    {
-      title: "Sci-Fi Assets",
-      category: "Game Assets",
-      image: "https://images.unsplash.com/photo-1622547748225-3fc4abd2cca0?w=800&q=80",
-      tags: ["3ds Max", "Substance Painter", "Unity"]
-    },
-    {
-      title: "Organic Sculptures",
-      category: "Digital Sculpture",
-      image: "https://images.unsplash.com/photo-1634017839464-5c339ebe3cb4?w=800&q=80",
-      tags: ["ZBrush", "KeyShot", "Photoshop"]
-    }
+  // Smooth scroll function
+  useEffect(() => {
+    const handleClick = (e: MouseEvent) => {
+      const target = (e.target as HTMLElement)?.closest('a[href^="#"]');
+      if (target) {
+        e.preventDefault();
+        const id = target.getAttribute('href')?.slice(1);
+        const element = id ? document.getElementById(id) : null;
+        if (element) {
+          element.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          setMobileMenuOpen(false);
+        }
+      }
+    };
+
+    document.addEventListener('click', handleClick);
+    return () => document.removeEventListener('click', handleClick);
+  }, []);
+
+  // EDIT: Add your project thumbnails here
+  const featuredWorks = [
+    { id: 1, title: 'Product Render', image: 'https://images.unsplash.com/photo-1523275335684-37898b6baf30?w=600&h=400&fit=crop' },
+    { id: 2, title: 'Brand Asset', image: 'https://images.unsplash.com/photo-1505740420928-5e560c06d30e?w=600&h=400&fit=crop' },
+    { id: 3, title: '3D Animation', image: 'https://images.unsplash.com/photo-1550745165-9bc0b252726f?w=600&h=400&fit=crop' },
   ];
 
-  const scrollToSection = (id: string) => {
-    const element = document.getElementById(id);
-    if (element) {
-      element.scrollIntoView({ behavior: 'smooth' });
-      setMenuOpen(false);
-    }
-  };
+  // EDIT: Add your social media links here (Easy to add new ones)
+  const socialLinks = [
+    { name: 'LinkedIn', url: '#', Icon: Linkedin },
+    { name: 'Instagram', url: '#', Icon: Instagram },
+    { name: 'GitHub', url: '#', Icon: Github },
+    // To add more: { name: 'Twitter', url: '#', Icon: Twitter },
+  ];
 
-  const fadeInUp = {
-    initial: { opacity: 0, y: 60 },
-    animate: { opacity: 1, y: 0 },
-    transition: { duration: 0.6 }
-  };
+  // EDIT: Add your portfolio platform links here with placeholder images
+  // Replace placeholder images with your custom icons
+  const portfolioLinks = [
+    { name: 'Behance', url: '#', iconPlaceholder: 'https://1000logos.net/wp-content/uploads/2020/11/Behance-Logo-2020.jpg' },
+    { name: 'ArtStation', url: '#', iconPlaceholder: 'https://cdnb.artstation.com/p/marketplace/presentation_assets/002/468/233/large/file.jpg?1676997546' },
+    { name: 'Dribbble', url: '#', iconPlaceholder: 'https://cdn-icons-png.flaticon.com/512/124/124037.png' },
+    // To add more: { name: 'Platform', url: '#', iconPlaceholder: 'your-icon-url' },
+  ];
+
+  // EDIT: Add your tools with placeholder images
+  // Replace placeholder images with your custom icons
+  const tools = [
+    { name: 'Blender', iconPlaceholder: 'https://upload.wikimedia.org/wikipedia/commons/thumb/0/0c/Blender_logo_no_text.svg/2503px-Blender_logo_no_text.svg.png' },
+    { name: 'Figma', iconPlaceholder: 'https://upload.wikimedia.org/wikipedia/commons/thumb/3/33/Figma-logo.svg/1667px-Figma-logo.svg.png' },
+    // To add more: { name: 'Tool', iconPlaceholder: 'your-icon-url' },
+  ];
+
+  // EDIT: Add your services here
+  const services = [
+    {
+      title: 'Product Rendering',
+      description: 'Photorealistic 3D visualization of products for marketing and e-commerce',
+      icon: '📦',
+    },
+    {
+      title: '3D Animation',
+      description: 'Dynamic animated content for brands, explainer videos, and promotional material',
+      icon: '🎬',
+    },
+    {
+      title: '3D Brand Assets',
+      description: 'Custom 3D logos, mascots, and visual identity elements for modern brands',
+      icon: '✨',
+    },
+  ];
+
+  // EDIT: Add your projects by category
+  const projectCategories = [
+    {
+      name: 'Product Rendering',
+      projects: [
+        { id: 1, title: 'Premium Headphones', image: 'https://images.unsplash.com/photo-1505740420928-5e560c06d30e?w=600&h=400&fit=crop' },
+        { id: 2, title: 'Luxury Watch', image: 'https://images.unsplash.com/photo-1523275335684-37898b6baf30?w=600&h=400&fit=crop' },
+        { id: 3, title: 'Sneaker Design', image: 'https://images.unsplash.com/photo-1542291026-7eec264c27ff?w=600&h=400&fit=crop' },
+      ]
+    },
+    {
+      name: '3D Animation',
+      projects: [
+        { id: 4, title: 'Brand Intro', image: 'https://images.unsplash.com/photo-1550745165-9bc0b252726f?w=600&h=400&fit=crop' },
+        { id: 5, title: 'Product Demo', image: 'https://images.unsplash.com/photo-1558618666-fcd25c85cd64?w=600&h=400&fit=crop' },
+        { id: 6, title: 'Explainer Video', image: 'https://images.unsplash.com/photo-1633356122544-f134324a6cee?w=600&h=400&fit=crop' },
+      ]
+    },
+    {
+      name: 'Brand Assets',
+      projects: [
+        { id: 7, title: '3D Logo Design', image: 'https://images.unsplash.com/photo-1614732414444-096e5f1122d5?w=600&h=400&fit=crop' },
+        { id: 8, title: 'Mascot Character', image: 'https://images.unsplash.com/photo-1487017159836-4e23ece2e4cf?w=600&h=400&fit=crop' },
+        { id: 9, title: 'Brand Elements', image: 'https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?w=600&h=400&fit=crop' },
+      ]
+    },
+  ];
+
+  // EDIT: Add your YouTube video thumbnails (16:9) here
+  const youtubeVideos = [
+    { id: 1, title: 'Coming Soon', thumbnail: 'https://images.unsplash.com/photo-1633356122544-f134324a6cee?w=800&h=450&fit=crop', isPlaceholder: true },
+    { id: 2, title: 'Coming Soon', thumbnail: 'https://images.unsplash.com/photo-1614732414444-096e5f1122d5?w=800&h=450&fit=crop', isPlaceholder: true },
+    { id: 3, title: 'Coming Soon', thumbnail: 'https://images.unsplash.com/photo-1558618666-fcd25c85cd64?w=800&h=450&fit=crop', isPlaceholder: true },
+  ];
 
   return (
-    
-    <div className="bg-black text-white min-h-screen">
+    <div className="bg-black text-white min-h-screen scroll-smooth">
       {/* Navigation */}
-      <nav className={`fixed top-0 left-0 right-0 z-50 transition-all duration-300 ${scrolled ? 'bg-black/80 backdrop-blur-xl border-b border-white/10' : 'bg-transparent'}`}>
-        <div className="max-w-7xl mx-auto px-6 py-4 flex items-center justify-between">
-          <div className="text-2xl font-bold bg-gradient-to-r from-blue-400 to-blue-200 bg-clip-text text-transparent">
-            Sachintha.3D
-          </div>
-          
-          <div className="hidden md:flex items-center gap-8">
-            {['home', 'work', 'about', 'contact'].map(item => (
-              <button
-                key={item}
-                onClick={() => scrollToSection(item)}
-                className={`capitalize transition-colors hover:text-blue-400 ${activeSection === item ? 'text-blue-400' : 'text-white/70'}`}
-              >
-                {item}
-              </button>
-            ))}
-          </div>
-
-          <button 
-            className="md:hidden text-white"
-            onClick={() => setMenuOpen(!menuOpen)}
-          >
-            {menuOpen ? <X size={24} /> : <Menu size={24} />}
-          </button>
-        </div>
-
-        {/* Mobile Menu */}
-        {menuOpen && (
-          <div className="md:hidden bg-black/95 backdrop-blur-xl border-b border-white/10">
-            <div className="px-6 py-4 flex flex-col gap-4">
-              {['home', 'work', 'about', 'contact'].map(item => (
-                <button
+      <nav className="fixed top-0 w-full z-50 bg-black/80 backdrop-blur-xl border-b border-blue-500/10">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 py-4">
+          <div className="flex justify-between items-center">
+            <h1 className="text-lg sm:text-xl font-bold text-blue-400">
+              
+            </h1>
+            
+            {/* Desktop Menu */}
+            <div className="hidden md:flex gap-6 text-sm">
+              {['Home', 'About', 'Services', 'Projects', 'Content', 'Articles', 'Contact'].map((item) => (
+                <a
                   key={item}
-                  onClick={() => scrollToSection(item)}
-                  className="capitalize text-left text-white/70 hover:text-blue-400 transition-colors"
+                  href={`#${item.toLowerCase()}`}
+                  className="text-gray-400 hover:text-blue-400 transition-colors duration-300"
                 >
                   {item}
-                </button>
+                </a>
               ))}
             </div>
+
+            {/* Mobile Menu Button */}
+            <button
+              onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+              className="md:hidden text-gray-400 hover:text-blue-400 transition-colors"
+            >
+              {mobileMenuOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
+            </button>
           </div>
-        )}
+
+          {/* Mobile Menu */}
+          {mobileMenuOpen && (
+            <div className="md:hidden mt-4 pb-4 space-y-3">
+              {['Home', 'About', 'Services', 'Projects', 'Content', 'Articles', 'Contact'].map((item) => (
+                <a
+                  key={item}
+                  href={`#${item.toLowerCase()}`}
+                  className="block text-gray-400 hover:text-blue-400 transition-colors duration-300 py-2"
+                >
+                  {item}
+                </a>
+              ))}
+            </div>
+          )}
+        </div>
       </nav>
 
-      {/* Hero Section */}
-      <motion.section 
-        initial={{ opacity: 0 }}
-        animate={{ opacity: 1 }}
-        transition={{ duration: 1 }}
-        id="home" 
-        className="min-h-screen flex items-center justify-center relative overflow-hidden"
-      >
-        <div className="absolute inset-0 bg-gradient-to-br from-blue-900/20 via-black to-blue-900/20"></div>
+      {/* Hero Section with Bento Grid */}
+      <section id="home" className="min-h-screen pt-24 pb-12 sm:pb-16 px-4 sm:px-6 relative overflow-hidden">
+        {/* Background Effect */}
+        <div className="absolute inset-0 bg-gradient-to-br from-blue-950/20 via-black to-black pointer-events-none" />
         
-        {/* Animated Grid */}
-        <div className="absolute inset-0 opacity-80">
-          <div className="absolute inset-0" style={{
-            backgroundImage: 'linear-gradient(to right, rgba(148,163,184,0.1) 1px, transparent 1px), linear-gradient(to bottom, rgba(148,163,184,0.1) 1px, transparent 2px)',
-            backgroundSize: '100px 100px'
-          }}></div>
-        </div>
-
-        <div className="relative z-10 text-center px-6 max-w-5xl mx-auto">
-          <div className="mb-6 inline-block">
-            <div className="px-4 py-2 bg-gradient-to-r from-blue-300/10 to-blue-100/10 border border-blue-300/20 rounded-full text-sm text-green-400">
-              <span className="text-green animate-pulse">● &nbsp;</span> Available for freelance work
+        <div className="max-w-7xl mx-auto relative z-10">
+          {/* Bento Grid Layout - Fully Responsive */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3 sm:gap-4 auto-rows-auto">
+            
+            {/* Main Intro Card - Large */}
+            <div className="sm:col-span-2 lg:col-span-7 bg-gradient-to-br from-blue-950/40 to-black border border-blue-500/20 rounded-3xl p-6 sm:p-8 lg:p-12 flex flex-col justify-center min-h-[350px] sm:min-h-[400px]">
+              <div className="inline-block mb-4">
+                <span className="px-4 py-2 rounded-full bg-green-500/10 border border-green-500/30 text-green-400 text-xs flex items-center gap-2 w-fit">
+                  <span className="w-2 h-2 bg-green-500 rounded-full animate-pulse" />
+                  <BlurText text="Available for Projects" delay={160} />
+                </span>
+              </div>
+              <h1 className="text-4xl sm:text-5xl lg:text-6xl font-bold mb-3 sm:mb-4"><BlurText text="I'm" delay={160} /><span className="text-blue-400"><BlurText text="Sachintha👋" delay={160} />
+                </span>
+              </h1>
+              <BlurText 
+                text="A 3D Generalist and Digital Creator specializing in photorealistic product rendering, 3D animation, and brand asset creation. Transforming ideas into stunning visual experiences."
+                delay={50}
+                className="text-gray-400 text-base sm:text-lg mb-6 sm:mb-8 max-w-xl block"
+              />
+              <div className="flex flex-col sm:flex-row gap-3 sm:gap-4">
+                <a
+                  href="#contact"
+                  className="group px-6 py-3 bg-blue-500 hover:bg-blue-600 rounded-full font-medium flex items-center justify-center gap-2 transition-all duration-300"
+                >
+                  <BlurText text="View Projects" delay={160} />
+                  <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
+                </a>
+                <a
+                  href="#services"
+                  className="px-6 py-3 bg-white/5 hover:bg-white/10 border border-white/10 rounded-full font-medium transition-all duration-300 text-center"
+                >
+                  <BlurText text="Get in Touch" delay={160} />
+                </a>
+              </div>
             </div>
-          </div>
-          
-          <h1 className="text-5xl md:text-7xl lg:text-8xl font-bold mb-6 leading-tight">
-            <span className="bg-gradient-to-r from-blue-400 via-blue-300 to-blue-100 bg-clip-text text-transparent animate-spin">
-              3D Artist
-            </span>
-            <br />
-            <span className="text-white">& Digital Creator</span>
-          </h1>
-          
-          <p className="text-xl md:text-2xl text-white/60 mb-12 max-w-2xl mx-auto">
-            Crafting immersive digital experiences through stunning 3D visuals and innovative design
-          </p>
 
-          <div className="flex flex-col sm:flex-row gap-4 justify-center">
-            <button
-              onClick={() => scrollToSection('work')}
-              className="px-8 text-black py-4 bg-white rounded-full font-semibold hover:shadow-lg hover:shadow-blue-500/50 transition-all duration-300 flex items-center justify-center gap-2 group cursor-pointer hover:scale-105"
+            {/* Featured Work 1 */}
+            <motion.div 
+              initial={{ opacity: 0, scale: 0.95 }}
+              animate={{ opacity: 1, scale: 1 }}
+              transition={{ duration: 0.5, delay: 0.2 }}
+              className="sm:col-span-1 lg:col-span-5 bg-gradient-to-br from-blue-950/20 to-black border border-blue-500/20 rounded-3xl overflow-hidden group cursor-pointer min-h-[200px]"
             >
-              View My Work
-              <ArrowRight className="group-hover:translate-x-1 transition-transform" size={20} />
-            </button>
-            <button 
-              onClick={() => scrollToSection('contact')}
-              className="px-8 py-4 bg-white/5 border border-white/10 rounded-full font-semibold hover:bg-white/10 transition-all duration-300 cursor-pointer hover:scale-105"
+              <div className="relative h-full min-h-[200px]">
+                <img src={featuredWorks[0].image} alt={featuredWorks[0].title} className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-700" />
+                <div className="absolute inset-0 bg-gradient-to-t from-black/80 to-transparent flex items-end p-4 sm:p-6">
+                  <span className="text-sm font-medium">{featuredWorks[0].title}</span>
+                </div>
+              </div>
+            </motion.div>
+
+            {/* Featured Work 2 */}
+            <motion.div 
+              initial={{ opacity: 0, scale: 0.95 }}
+              animate={{ opacity: 1, scale: 1 }}
+              transition={{ duration: 0.5, delay: 0.3 }}
+              className="sm:col-span-1 lg:col-span-3 bg-gradient-to-br from-blue-950/20 to-black border border-blue-500/20 rounded-3xl overflow-hidden group cursor-pointer min-h-[200px]"
             >
-              Get In Touch
-            </button>
+              <div className="relative h-full min-h-[200px]">
+                <img src={featuredWorks[1].image} alt={featuredWorks[1].title} className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-700" />
+                <div className="absolute inset-0 bg-gradient-to-t from-black/80 to-transparent flex items-end p-4 sm:p-6">
+                  <span className="text-sm font-medium">{featuredWorks[1].title}</span>
+                </div>
+              </div>
+            </motion.div>
+
+            {/* Social Links - EASY TO ADD MORE */}
+            <motion.div 
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.5, delay: 0.4 }}
+              className="sm:col-span-1 lg:col-span-4 bg-gradient-to-br from-blue-950/20 to-black border border-blue-500/20 rounded-3xl p-5 sm:p-6 min-h-[200px]"
+            >
+              <h3 className="text-sm text-gray-400 mb-4">Connect With Me</h3>
+              <div className="space-y-3">
+                {socialLinks.map((social, index) => {
+                  const Icon = social.Icon;
+                  return (
+                    <motion.a
+                      key={social.name}
+                      initial={{ opacity: 0, x: -20 }}
+                      animate={{ opacity: 1, x: 0 }}
+                      transition={{ duration: 0.3, delay: 0.5 + index * 0.1 }}
+                      href={social.url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="flex items-center justify-between p-3 bg-white/5 hover:bg-blue-500/20 border border-white/10 hover:border-blue-500/30 rounded-2xl transition-all duration-300 group"
+                    >
+                      <div className="flex items-center gap-3">
+                        <div className="w-10 h-10 bg-gradient-to-br from-blue-500 to-cyan-500 rounded-xl flex items-center justify-center">
+                          <Icon className="w-5 h-5 text-white" />
+                        </div>
+                        <span className="font-medium text-sm">{social.name}</span>
+                      </div>
+                      <ExternalLink className="w-4 h-4 text-gray-400 group-hover:text-blue-400 transition-colors" />
+                    </motion.a>
+                  );
+                })}
+              </div>
+            </motion.div>
+
+            {/* Featured Work 3 */}
+            <motion.div 
+              initial={{ opacity: 0, scale: 0.95 }}
+              animate={{ opacity: 1, scale: 1 }}
+              transition={{ duration: 0.5, delay: 0.5 }}
+              className="sm:col-span-1 lg:col-span-5 bg-gradient-to-br from-blue-950/20 to-black border border-blue-500/20 rounded-3xl overflow-hidden group cursor-pointer min-h-[200px]"
+            >
+              <div className="relative h-full min-h-[200px]">
+                <img src={featuredWorks[2].image} alt={featuredWorks[2].title} className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-700" />
+                <div className="absolute inset-0 bg-gradient-to-t from-black/80 to-transparent flex items-end p-4 sm:p-6">
+                  <span className="text-sm font-medium">{featuredWorks[2].title}</span>
+                </div>
+              </div>
+            </motion.div>
+
+            {/* Portfolio Links - EASY TO ADD MORE WITH CUSTOM ICONS */}
+            <motion.div 
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.5, delay: 0.6 }}
+              className="sm:col-span-2 lg:col-span-5 bg-gradient-to-br from-blue-950/20 to-black border border-blue-500/20 rounded-3xl p-5 sm:p-6"
+            >
+              <h3 className="text-sm text-gray-400 mb-4">View My Portfolio</h3>
+              <div className="grid grid-cols-3 gap-3">
+                {portfolioLinks.map((platform, index) => (
+                  <motion.a
+                    key={platform.name}
+                    initial={{ opacity: 0, scale: 0.8 }}
+                    animate={{ opacity: 1, scale: 1 }}
+                    transition={{ duration: 0.3, delay: 0.7 + index * 0.1 }}
+                    href={platform.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="aspect-square bg-white/5 hover:bg-blue-500/20 border border-white/10 hover:border-blue-500/30 rounded-2xl flex flex-col items-center justify-center transition-all duration-300 group p-3"
+                  >
+                    {/* Replace this img with your custom icon */}
+                    <img src={platform.iconPlaceholder} alt={platform.name} className="w-12 h-12 mb-2 rounded-lg" />
+                    <span className="text-xs font-medium text-center">{platform.name}</span>
+                  </motion.a>
+                ))}
+              </div>
+            </motion.div>
+
+            {/* Tools/Tech Stack - WITH CUSTOM ICONS */}
+            <motion.div 
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.5, delay: 0.7 }}
+              className="sm:col-span-2 lg:col-span-7 bg-gradient-to-br from-blue-950/20 to-black border border-blue-500/20 rounded-3xl p-5 sm:p-6"
+            >
+              <h3 className="text-sm text-gray-400 mb-4">Tools I Use</h3>
+              <div className="flex flex-wrap gap-3">
+                {tools.map((tool, index) => (
+                  <motion.div
+                    key={tool.name}
+                    initial={{ opacity: 0, scale: 0.8 }}
+                    animate={{ opacity: 1, scale: 1 }}
+                    transition={{ duration: 0.3, delay: 0.8 + index * 0.1 }}
+                    className="flex items-center gap-3 px-5 py-3 bg-blue-500/10 border border-blue-500/30 rounded-2xl"
+                  >
+                    {/* Replace this img with your custom icon */}
+                    <img src={tool.iconPlaceholder} alt={tool.name} className="w-6 h-6 rounded" />
+                    <span className="text-blue-300 text-sm font-medium">{tool.name}</span>
+                  </motion.div>
+                ))}
+              </div>
+            </motion.div>
+
           </div>
         </div>
+      </section>
 
-        {/* Floating Elements */}
-        <div className="absolute top-20 left-10 w-20 h-20 bg-blue-500/20 rounded-full blur-3xl animate-pulse"></div>
-        <div className="absolute bottom-20 right-10 w-32 h-32 bg-blue-400/20 rounded-full blur-3xl animate-pulse" style={{animationDelay: '1s'}}></div>
-      </motion.section>
-
-      {/* Work Section */}
-      <section id="work" className="py-24 px-6 relative">
-        <motion.div 
-          initial="initial"
-          whileInView="animate"
-          viewport={{ once: true }}
-          variants={fadeInUp}
-          className="max-w-7xl mx-auto relative z-10"
-        >
-          <div className="mb-16 text-center">
-            <h2 className="text-4xl md:text-6xl font-bold mb-4 bg-gradient-to-r from-blue-400 to-blue-100 bg-clip-text text-transparent">
-              Featured Work
+      {/* About/Intro Section */}
+      <section id="about" className="py-16 sm:py-24 px-4 sm:px-6 bg-black">
+        <div className="max-w-4xl mx-auto">
+          <div className="bg-gradient-to-br from-blue-950/20 to-black border border-blue-500/20 rounded-3xl p-6 sm:p-8 lg:p-12">
+            <h2 className="text-3xl sm:text-4xl lg:text-5xl font-bold mb-6 sm:mb-8 text-blue-400">
+              <BlurText text="A Little About Me" delay={100} />
             </h2>
-            <p className="text-white/60 text-lg max-w-2xl mx-auto">
-              A selection of my recent projects showcasing various styles and techniques
-            </p>
+            <BlurText
+              text="I’m Sachintha Basnayaka, a 3D Designer and Creative Visual Artist with over 5 years of experience crafting detailed, story-driven visuals. I specialize in creating realistic product renders, stylized 3D concepts, and cinematic visuals that blend design, lighting, and emotion."
+              delay={30}
+              className="text-gray-300 text-base sm:text-lg leading-relaxed mb-4 sm:mb-6 block"
+            />
+            <BlurText
+              text="I’ve spent the past few years mastering Blender and integrating it with design and storytelling to help brands and creators visualize ideas that stand out. From sleek product shots to imaginative 3D worlds, I bring both technical precision and creative depth to every project."
+              delay={30}
+              className="text-gray-300 text-base sm:text-lg leading-relaxed block"
+            />
+          </div>
+        </div>
+      </section>
+
+      {/* Services Section */}
+      <section id="services" className="py-16 sm:py-24 px-4 sm:px-6 bg-gradient-to-b from-black to-blue-950/10">
+        <div className="max-w-7xl mx-auto">
+          <div className="text-center mb-12 sm:mb-16">
+            <h2 className="text-3xl sm:text-4xl lg:text-5xl font-bold mb-4 text-blue-400">
+              <BlurText text="What I Do" delay={120} />
+            </h2>
+            <BlurText text="Specialized services for modern brands" delay={80} className="text-gray-400 text-base sm:text-lg" />
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {projects.map((project, idx) => (
+          <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
+            {services.map((service, index) => (
               <motion.div
-                key={idx}
-                initial={{ opacity: 0, y: 20 }}
+                key={index}
+                initial={{ opacity: 0, y: 30 }}
                 whileInView={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.5, delay: idx * 0.1 }}
-                viewport={{ once: true }}
-                className="group relative bg-white/5 rounded-2xl overflow-hidden border border-white/10"
+                viewport={{ once: true, amount: 0.3 }}
+                transition={{ duration: 0.5, delay: index * 0.1 }}
+                className="bg-gradient-to-br from-blue-950/20 to-black border border-blue-500/20 rounded-3xl p-6 sm:p-8 hover:border-blue-500/40 transition-all duration-300 group"
               >
-                <div className="aspect-[4/3] overflow-hidden">
-                  <img 
-                    src={project.image} 
-                    alt={project.title}
-                    className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-700"
-                  />
+                <div className="text-4xl sm:text-5xl mb-4 sm:mb-6 group-hover:scale-110 transition-transform duration-300">
+                  {service.icon}
                 </div>
-                
-                <div className="absolute inset-0 bg-gradient-to-t from-black via-black/50 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex flex-col justify-end p-6">
-                  <div className="transform translate-y-4 group-hover:translate-y-0 transition-transform duration-300">
-                    <p className="text-blue-400 text-sm mb-2">{project.category}</p>
-                    <h3 className="text-xl font-bold mb-3">{project.title}</h3>
-                    <div className="flex flex-wrap gap-2 mb-4">
-                      {project.tags.map((tag, i) => (
-                        <span key={i} className="px-3 py-1 bg-white/10 backdrop-blur-sm rounded-full text-xs">
-                          {tag}
-                        </span>
-                      ))}
+                <h3 className="text-xl sm:text-2xl font-bold mb-3 sm:mb-4">{service.title}</h3>
+                <p className="text-gray-400 leading-relaxed text-sm sm:text-base">{service.description}</p>
+              </motion.div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* Projects by Category */}
+      <section id="projects" className="py-16 sm:py-24 px-4 sm:px-6 bg-black">
+        <div className="max-w-7xl mx-auto">
+          <div className="text-center mb-12 sm:mb-16">
+            <h2 className="text-3xl sm:text-4xl lg:text-5xl font-bold mb-4 text-blue-400">
+              <BlurText text="Featured Projects" delay={120} />
+            </h2>
+            <BlurText text="Explore my work across different categories" delay={80} className="text-gray-400 text-base sm:text-lg" />
+          </div>
+
+          <div className="space-y-12 sm:space-y-16">
+            {projectCategories.map((category, catIndex) => (
+              <div key={catIndex}>
+                <motion.h3 
+                  initial={{ opacity: 0, x: -20 }}
+                  whileInView={{ opacity: 1, x: 0 }}
+                  viewport={{ once: true }}
+                  transition={{ duration: 0.5 }}
+                  className="text-2xl sm:text-3xl font-bold mb-6 sm:mb-8 text-blue-400"
+                >
+                  {category.name}
+                </motion.h3>
+                <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
+                  {category.projects.map((project, projIndex) => (
+                    <motion.div
+                      key={project.id}
+                      initial={{ opacity: 0, scale: 0.9 }}
+                      whileInView={{ opacity: 1, scale: 1 }}
+                      viewport={{ once: true, amount: 0.2 }}
+                      transition={{ duration: 0.4, delay: projIndex * 0.1 }}
+                      className="bg-gradient-to-br from-blue-950/20 to-black border border-blue-500/20 rounded-3xl overflow-hidden group cursor-pointer hover:border-blue-500/40 transition-all duration-300"
+                    >
+                      <div className="relative aspect-video">
+                        <img
+                          src={project.image}
+                          alt={project.title}
+                          className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-700"
+                        />
+                        <div className="absolute inset-0 bg-gradient-to-t from-black/80 to-transparent flex items-end p-4 sm:p-6">
+                          <h4 className="font-medium text-sm sm:text-base">{project.title}</h4>
+                        </div>
+                      </div>
+                    </motion.div>
+                  ))}
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* YouTube Content Section */}
+      <section id="content" className="py-16 sm:py-24 px-4 sm:px-6 bg-gradient-to-b from-black to-blue-950/10">
+        <div className="max-w-7xl mx-auto">
+          <div className="text-center mb-12 sm:mb-16">
+            <h2 className="text-3xl sm:text-4xl lg:text-5xl font-bold mb-4 text-blue-400">
+              <BlurText text="Latest Content" delay={120} />
+            </h2>
+            <BlurText text="Blender tutorials and 3D workflow tips" delay={80} className="text-gray-400 text-base sm:text-lg mb-6 block" />
+            <a
+              href="#"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-2 text-blue-400 hover:text-blue-300 transition-colors text-sm sm:text-base"
+            >
+              Visit My YouTube Channel
+              <ExternalLink className="w-4 h-4" />
+            </a>
+          </div>
+
+          <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
+            {youtubeVideos.map((video, index) => (
+              <motion.div
+                key={video.id}
+                initial={{ opacity: 0, y: 30 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true, amount: 0.2 }}
+                transition={{ duration: 0.5, delay: index * 0.1 }}
+                className="bg-gradient-to-br from-blue-950/20 to-black border border-blue-500/20 rounded-3xl overflow-hidden group cursor-pointer hover:border-blue-500/40 transition-all duration-300"
+              >
+                <div className="relative aspect-video">
+                  <img
+                    src={video.thumbnail}
+                    alt={video.title}
+                    className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700"
+                  />
+                  <div className="absolute inset-0 bg-black/40 flex items-center justify-center">
+                    <div className="text-center">
+                      <div className="w-12 h-12 sm:w-16 sm:h-16 bg-blue-500/20 border border-blue-500/50 rounded-full flex items-center justify-center mx-auto mb-2 sm:mb-3">
+                        <div className="text-2xl sm:text-3xl">▶</div>
+                      </div>
+                      <span className="text-gray-300 font-medium text-sm sm:text-base">Coming Soon</span>
                     </div>
-                    <button className="flex items-center gap-2 text-sm text-blue-400 hover:text-blue-300 transition-colors">
-                      View Project <ExternalLink size={16} />
-                    </button>
                   </div>
                 </div>
-
-                <div className="p-6">
-                  <p className="text-blue-400 text-sm mb-1">{project.category}</p>
-                  <h3 className="text-lg font-bold">{project.title}</h3>
+                <div className="p-4 sm:p-6">
+                  <h3 className="font-medium text-gray-300 text-sm sm:text-base">{video.title}</h3>
                 </div>
               </motion.div>
             ))}
           </div>
-        </motion.div>
+        </div>
       </section>
 
-      {/* About Section */}
-      <section id="about" className="py-24 px-6 relative">
-        <motion.div
-          initial="initial"
-          whileInView="animate"
-          viewport={{ once: true }}
-          variants={fadeInUp}
-          className="max-w-6xl mx-auto"
-        >
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 items-center">
-            <div>
-              <h2 className="text-4xl md:text-6xl font-bold mb-6 bg-gradient-to-r from-blue-400 to-blue-100 bg-clip-text text-transparent">
-                About Me
-              </h2>
-              <p className="text-white/70 text-lg mb-6 leading-relaxed">
-                I'm a passionate 3D artist with over 8 years of experience creating stunning digital art for games, films, and commercial projects. My expertise spans across multiple disciplines including character design, environment art, and motion graphics.
-              </p>
-              <p className="text-white/70 text-lg mb-8 leading-relaxed">
-                I believe in pushing the boundaries of what's possible in 3D art, constantly exploring new techniques and tools to bring imaginative concepts to life.
-              </p>
-
-              <div className="grid grid-cols-2 gap-4 mb-8">
-                {[
-                  { label: "Years Experience", value: "8+" },
-                  { label: "Projects Completed", value: "150+" },
-                  { label: "Happy Clients", value: "80+" },
-                  { label: "Awards Won", value: "12" }
-                ].map((stat, idx) => (
-                  <div key={idx} className="bg-white/5 border border-white/10 rounded-xl p-4">
-                    <div className="text-3xl font-bold text-blue-400 mb-1">{stat.value}</div>
-                    <div className="text-white/60 text-sm">{stat.label}</div>
-                  </div>
-                ))}
-              </div>
-
-              <div>
-                <h3 className="text-xl font-bold mb-4">Skills & Tools</h3>
-                <div className="flex flex-wrap gap-2">
-                  {['Blender', 'Maya', 'ZBrush', 'Substance', 'Unreal Engine', 'Cinema 4D', 'Houdini', 'After Effects'].map((skill, idx) => (
-                    <span key={idx} className="px-4 py-2 bg-gradient-to-r from-blue-300/10 to-blue-100/10 border border-blue-300/20 rounded-full text-sm">
-                      {skill}
-                    </span>
-                  ))}
-                </div>
-              </div>
-            </div>
-
-            <div className="relative">
-              <div className="aspect-square rounded-2xl overflow-hidden border border-white/10">
-                <img 
-                  src="https://images.unsplash.com/photo-1633356122544-f134324a6cee?w=600&q=80" 
-                  alt="3D Artist workspace"
-                  className="w-full h-full object-cover"
-                />
-              </div>
-              <div className="absolute -bottom-6 -right-6 w-48 h-48 bg-gradient-to-br from-blue-300/30 to-blue-100/30 rounded-full blur-3xl"></div>
-            </div>
-          </div>
-        </motion.div>
+      {/* Articles & Thoughts Section */}
+      <section id="articles" className="py-16 sm:py-24 px-4 sm:px-6 bg-black">
+        <div className="max-w-4xl mx-auto text-center">
+          <motion.div 
+            initial={{ opacity: 0, y: 30 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true }}
+            transition={{ duration: 0.6 }}
+            className="bg-gradient-to-br from-blue-950/40 to-black border border-blue-500/20 rounded-3xl p-8 sm:p-12"
+          >
+            <div className="text-4xl sm:text-5xl mb-4 sm:mb-6">📝</div>
+            <h2 className="text-2xl sm:text-3xl font-bold mb-3 sm:mb-4">
+              <BlurText text="Articles & Thoughts" delay={100} />
+            </h2>
+            <BlurText 
+              text="Read my insights on 3D art, workflow optimization, and the future of digital creation."
+              delay={50}
+              className="text-gray-400 text-base sm:text-lg mb-6 sm:mb-8 max-w-2xl mx-auto block"
+            />
+            <a
+              href="/articles"
+              className="inline-flex items-center gap-2 px-6 sm:px-8 py-3 sm:py-4 bg-blue-500 hover:bg-blue-600 rounded-full font-medium transition-all duration-300"
+            >
+              Read Articles
+              <ArrowRight className="w-4 h-4 sm:w-5 sm:h-5" />
+            </a>
+          </motion.div>
+        </div>
       </section>
 
       {/* Contact Section */}
-      <section id="contact" className="py-24 px-6 relative">
-        <motion.div
-          initial="initial"
-          whileInView="animate"
-          viewport={{ once: true }}
-          variants={fadeInUp}
-          className="max-w-4xl mx-auto text-center relative z-10"
-        >
-          <h2 className="text-4xl md:text-6xl font-bold mb-6 bg-gradient-to-r from-blue-400 to-blue-100 bg-clip-text text-transparent">
-            Let's Create Together
-          </h2>
-          <p className="text-white/70 text-lg mb-12 max-w-2xl mx-auto">
-            Have a project in mind? I'm always open to discussing new opportunities and creative collaborations.
-          </p>
-
-          <div className="flex flex-col sm:flex-row gap-4 justify-center mb-12">
-            <a 
-              href="mailto:hello@nexus3d.com"
-              className="px-8 py-4 bg-gradient-to-r from-blue-600 to-blue-500 rounded-full font-semibold hover:shadow-lg hover:shadow-blue-500/50 transition-all duration-300 flex items-center justify-center gap-2"
-            >
-              <Mail size={20} />
-              Email Me
-            </a>
-            <button className="cursor-pointer px-8 py-4 bg-white/5 border border-white/10 rounded-full font-semibold hover:bg-white/10 transition-all duration-300">
-              Download Resume
-            </button>
+      <section id="contact" className="py-16 sm:py-24 px-4 sm:px-6 bg-gradient-to-b from-black to-blue-950/10">
+        <div className="max-w-2xl mx-auto">
+          <div className="text-center mb-8 sm:mb-12">
+            <h2 className="text-3xl sm:text-4xl lg:text-5xl font-bold mb-4 text-blue-400">
+              <BlurText text="Let's Create Together" delay={120} />
+            </h2>
+            <BlurText text="Have a project in mind? Let's discuss how I can help bring your vision to life." delay={50} className="text-gray-400 text-base sm:text-lg block" />
           </div>
 
-          <div className="flex items-center justify-center gap-6">
-            <a href="#" className="w-12 h-12 bg-white/5 border border-white/10 rounded-full flex items-center justify-center hover:bg-blue-500/20 hover:border-blue-400/50 transition-all duration-300">
-              <Github size={20} />
-            </a>
-            <a href="#" className="w-12 h-12 bg-white/5 border border-white/10 rounded-full flex items-center justify-center hover:bg-blue-500/20 hover:border-blue-400/50 transition-all duration-300">
-              <Linkedin size={20} />
-            </a>
-            <a href="#" className="w-12 h-12 bg-white/5 border border-white/10 rounded-full flex items-center justify-center hover:bg-blue-500/20 hover:border-blue-400/50 transition-all duration-300">
-              <ExternalLink size={20} />
-            </a>
-          </div>
-        </motion.div>
+          <motion.div 
+            initial={{ opacity: 0, y: 30 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true }}
+            transition={{ duration: 0.6 }}
+            className="bg-gradient-to-br from-blue-950/20 to-black border border-blue-500/20 rounded-3xl p-6 sm:p-8"
+          >
+            <div className="space-y-4 sm:space-y-6">
+              <div>
+                <input
+                  type="text"
+                  placeholder="Your Name"
+                  className="w-full px-4 sm:px-6 py-3 sm:py-4 bg-white/5 border border-white/10 rounded-2xl focus:border-blue-500/50 focus:outline-none text-white placeholder-gray-500 transition-colors text-sm sm:text-base"
+                />
+              </div>
+              <div>
+                <input
+                  type="email"
+                  placeholder="Your Email"
+                  className="w-full px-4 sm:px-6 py-3 sm:py-4 bg-white/5 border border-white/10 rounded-2xl focus:border-blue-500/50 focus:outline-none text-white placeholder-gray-500 transition-colors text-sm sm:text-base"
+                />
+              </div>
+              <div>
+                <textarea
+                  rows={5}
+                  placeholder="Tell me about your project..."
+                  className="w-full px-4 sm:px-6 py-3 sm:py-4 bg-white/5 border border-white/10 rounded-2xl focus:border-blue-500/50 focus:outline-none text-white placeholder-gray-500 transition-colors resize-none text-sm sm:text-base"
+                />
+              </div>
+              <button
+                onClick={(e) => {
+                  e.preventDefault();
+                  alert('Contact form submitted! Connect this to your email service.');
+                }}
+                className="w-full px-6 sm:px-8 py-3 sm:py-4 bg-gradient-to-r from-blue-500 to-cyan-500 hover:from-blue-600 hover:to-cyan-600 rounded-2xl font-medium transition-all duration-300 flex items-center justify-center gap-2 text-sm sm:text-base"
+              >
+                <Mail className="w-4 h-4 sm:w-5 sm:h-5" />
+                Get In Touch
+              </button>
+            </div>
+          </motion.div>
+        </div>
       </section>
 
-
       {/* Footer */}
-      
-      <motion.footer
-        initial={{ opacity: 0, y: 20 }}
-        whileInView={{ opacity: 1, y: 0 }}
-        viewport={{ once: true }}
-        transition={{ duration: 0.6 }}
-        className="py-12 px-6 rounded-t-4xl border-t border-white/10 relative overflow-hidden"
-      >
-        <div className="absolute inset-0 bg-gradient-to-t from-purple-950/10 to-transparent"></div>
-        
-        <div className="max-w-7xl mx-auto relative z-10">
-          {/* Large Text */}
-          <div className="text-center mt-[-4rem] mb-12">
-            <h2 className="text-9xl md:text-9xl lg:text-[14rem] font-extrabold bg-gradient-to-t from-white to-white-600 bg-clip-text text-transparent">
-              VIXO
+      <footer className="py-16 px-4 sm:px-6 bg-black border-t border-blue-500/10">
+        <div className="max-w-7xl mx-auto">
+          {/* Logo */}
+          <div className="text-center mb-8">
+            <h2 className="text-5xl sm:text-6xl lg:text-7xl font-bold bg-gradient-to-b from-gray-400 to-gray-700 bg-clip-text text-transparent tracking-wider">
+              Sachintha.me
             </h2>
           </div>
 
           {/* Navigation Links */}
           <div className="flex justify-center gap-8 mb-8 text-sm">
-            <button 
-              onClick={() => scrollToSection('work')}
-              className="text-white/60 hover:text-white transition-colors"
-            >
-              Work
-            </button>
-            <button 
-              onClick={() => scrollToSection('about')}
-              className="text-white/60 hover:text-white transition-colors"
-            >
-              About
-            </button>
-            <button 
-              onClick={() => scrollToSection('contact')}
-              className="text-white/60 hover:text-white transition-colors"
-            >
-              Contact
-            </button>
+            <a href="#work" className="text-gray-400 hover:text-white transition-colors">Work</a>
+            <a href="#about" className="text-gray-400 hover:text-white transition-colors">About</a>
+            <a href="#contact" className="text-gray-400 hover:text-white transition-colors">Contact</a>
           </div>
 
           {/* Social Icons */}
-          <div className="flex items-center justify-center gap-6 mb-8">
-            <a 
-              href="https://linkedin.com" 
+          <div className="flex justify-center gap-4 mb-8">
+            <a
+              href="#"
               target="_blank"
               rel="noopener noreferrer"
-              className="w-10 h-10 bg-white/5 border border-white/10 rounded-full flex items-center justify-center hover:bg-white/10 hover:border-white/20 transition-all duration-300"
+              className="w-12 h-12 rounded-full bg-white/5 hover:bg-white/10 border border-white/10 hover:border-white/20 flex items-center justify-center transition-all duration-300"
             >
-              <Linkedin size={18} />
+              <Linkedin className="w-5 h-5 text-gray-400" />
             </a>
-            <a 
-              href="https://facebook.com" 
+            <a
+              href="#"
               target="_blank"
               rel="noopener noreferrer"
-              className="w-10 h-10 bg-white/5 border border-white/10 rounded-full flex items-center justify-center hover:bg-white/10 hover:border-white/20 transition-all duration-300"
+              className="w-12 h-12 rounded-full bg-white/5 hover:bg-white/10 border border-white/10 hover:border-white/20 flex items-center justify-center transition-all duration-300"
             >
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                <path d="M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3z"></path>
-              </svg>
+              <Facebook className="w-5 h-5 text-gray-400" />
             </a>
-            <a 
-              href="mailto:hello@sachintha.com"
-              className="w-10 h-10 bg-white/5 border border-white/10 rounded-full flex items-center justify-center hover:bg-white/10 hover:border-white/20 transition-all duration-300"
+            <a
+              href="mailto:your@email.com"
+              className="w-12 h-12 rounded-full bg-white/5 hover:bg-white/10 border border-white/10 hover:border-white/20 flex items-center justify-center transition-all duration-300"
             >
-              <Mail size={18} />
+              <Mail className="w-5 h-5 text-gray-400" />
             </a>
-            <a 
+            <a
               href="tel:+1234567890"
-              className="w-10 h-10 bg-white/5 border border-white/10 rounded-full flex items-center justify-center hover:bg-white/10 hover:border-white/20 transition-all duration-300"
+              className="w-12 h-12 rounded-full bg-white/5 hover:bg-white/10 border border-white/10 hover:border-white/20 flex items-center justify-center transition-all duration-300"
             >
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"></path>
+              <svg className="w-5 h-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z" />
               </svg>
             </a>
           </div>
 
           {/* Copyright */}
-          <div className="text-center text-white/40 text-sm">
-            <p>© 2024 Sachintha. All rights reserved.</p>
+          <div className="text-center">
+            <p className="text-gray-500 text-sm">© 2024 Sachintha. All rights reserved</p>
           </div>
         </div>
-         {/* Floating Elements */}
-        <div className="absolute top-20 left-10 w-20 h-20 bg-blue-500/20 rounded-full blur-3xl animate-pulse"></div>
-        <div className="absolute bottom-20 right-10 w-32 h-32 bg-blue-400/20 rounded-full blur-3xl animate-pulse" style={{animationDelay: '1s'}}></div>
-      
-      </motion.footer>
+      </footer>
     </div>
   );
 }
